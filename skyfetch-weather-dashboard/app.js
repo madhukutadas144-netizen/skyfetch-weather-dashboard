@@ -15,6 +15,11 @@ function WeatherApp(options) {
     this.errorContainerEl = document.getElementById('errorContainer');
     this.errorEl = document.getElementById('error');
     this.weatherCard = document.getElementById('weather-card');
+    
+    // Recent searches references
+    this.recentSearchesSection = document.getElementById('recent-searches-section');
+    this.recentSearchesContainer = document.getElementById('recent-searches-container');
+    this.clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
     // Create forecast container dynamically (keeps HTML unchanged)
     this.forecastContainer = document.createElement('div');
@@ -25,9 +30,15 @@ function WeatherApp(options) {
     if (this.weatherCard && this.weatherCard.parentNode) {
         this.weatherCard.parentNode.insertBefore(this.forecastContainer, this.weatherCard.nextSibling);
     }
+    
+    // Recent searches array
+    this.recentSearches = [];
 }
 
 WeatherApp.prototype.init = function() {
+    // Load recent searches first
+    this.loadRecentSearches();
+
     // Bind handlers
     if (this.searchBtn) this.searchBtn.addEventListener('click', this.handleSearch.bind(this));
     if (this.cityInput) this.cityInput.addEventListener('keypress', (e) => {
@@ -47,10 +58,16 @@ WeatherApp.prototype.init = function() {
             }
         });
     }
+    
+    // Clear history button
+    if (this.clearHistoryBtn) {
+        this.clearHistoryBtn.addEventListener('click', this.clearHistory.bind(this));
+    }
+
+    // Load last searched city
+    this.loadLastCity();
 
     if (this.cityInput) this.cityInput.focus();
-
-    this.showWelcome();
 };
 
 WeatherApp.prototype.showWelcome = function() {
@@ -107,6 +124,107 @@ WeatherApp.prototype.getEffectiveApiKey = function() {
 WeatherApp.prototype.handleSearch = function() {
     const city = this.cityInput ? this.cityInput.value.trim() : '';
     this.getWeather(city);
+};
+
+// Load recent searches from localStorage
+WeatherApp.prototype.loadRecentSearches = function() {
+    try {
+        const stored = localStorage.getItem('recentSearches');
+        this.recentSearches = stored ? JSON.parse(stored) : [];
+        this.displayRecentSearches();
+    } catch (e) {
+        console.warn('Error loading recent searches:', e);
+        this.recentSearches = [];
+    }
+};
+
+// Save a new search to localStorage
+WeatherApp.prototype.saveRecentSearch = function(city) {
+    if (!city || city.trim() === '') return;
+
+    // Convert to Title Case
+    const titleCaseCity = city.trim().split(' ')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ');
+
+    // Remove duplicates - if city exists, remove it from array
+    this.recentSearches = this.recentSearches.filter(
+        c => c.toLowerCase() !== titleCaseCity.toLowerCase()
+    );
+
+    // Add to front of array
+    this.recentSearches.unshift(titleCaseCity);
+
+    // Keep only last 5 searches
+    if (this.recentSearches.length > 5) {
+        this.recentSearches = this.recentSearches.slice(0, 5);
+    }
+
+    // Save to localStorage
+    try {
+        localStorage.setItem('recentSearches', JSON.stringify(this.recentSearches));
+        localStorage.setItem('lastCity', titleCaseCity);
+        this.displayRecentSearches();
+    } catch (e) {
+        console.warn('Error saving recent searches:', e);
+    }
+};
+
+// Display recent searches as clickable buttons
+WeatherApp.prototype.displayRecentSearches = function() {
+    if (!this.recentSearchesContainer) return;
+
+    if (this.recentSearches.length === 0) {
+        if (this.recentSearchesSection) this.recentSearchesSection.style.display = 'none';
+        return;
+    }
+
+    if (this.recentSearchesSection) this.recentSearchesSection.style.display = 'block';
+
+    let html = '';
+    this.recentSearches.forEach(city => {
+        html += `<button class="recent-search-btn" data-city="${city}">${city}</button>`;
+    });
+
+    this.recentSearchesContainer.innerHTML = html;
+
+    // Add click handlers to recent search buttons
+    const buttons = this.recentSearchesContainer.querySelectorAll('.recent-search-btn');
+    buttons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const city = e.target.getAttribute('data-city');
+            if (this.cityInput) this.cityInput.value = city;
+            this.getWeather(city);
+        });
+    });
+};
+
+// Load last searched city
+WeatherApp.prototype.loadLastCity = function() {
+    const lastCity = localStorage.getItem('lastCity');
+    if (lastCity) {
+        if (this.cityInput) this.cityInput.value = lastCity;
+        // Automatically fetch last city's weather
+        this.getWeather(lastCity);
+    } else {
+        this.showWelcome();
+    }
+};
+
+// Clear search history
+WeatherApp.prototype.clearHistory = function() {
+    if (confirm('Are you sure you want to clear your search history?')) {
+        this.recentSearches = [];
+        try {
+            localStorage.removeItem('recentSearches');
+            localStorage.removeItem('lastCity');
+            this.displayRecentSearches();
+            this.showWelcome();
+            if (this.cityInput) this.cityInput.value = '';
+        } catch (e) {
+            console.warn('Error clearing history:', e);
+        }
+    }
 };
 
 WeatherApp.prototype.getForecast = function(city, key) {
@@ -219,6 +337,9 @@ WeatherApp.prototype.getWeather = async function(city) {
 
         const processed = this.processForecastData(forecastResp.data);
         this.displayForecast(processed);
+        
+        // Save to recent searches after successful fetch
+        this.saveRecentSearch(city);
 
     } catch (error) {
         if (error.response) {
