@@ -1,0 +1,54 @@
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDE and editor files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Node.js
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Build output
+dist/
+build/
+.next/
+out/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Logs
+logs/
+*.log
+
+# IDE
+.vim/
+*.code-workspace
+.prettier-ignore
+
+# API Keys (never commit sensitive data)
+api-key.txt
+secrets.json
+
+# Cache files
+.cache/
+*.cache
+
+# Vercel
+.vercel
+.vercel/
+
+# Local testing
+*.test.js
+test-results/
