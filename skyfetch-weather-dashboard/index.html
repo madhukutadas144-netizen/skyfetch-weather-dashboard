@@ -11,51 +11,25 @@
 
     <div class="container">
         <h1>SkyFetch 🌤️</h1>
-        <p class="note">Enter a city name to check the weather</p>
+        <p class="note">You can enter your OpenWeatherMap API key below to test without editing <strong>app.js</strong>.</p>
 
-        <!-- Search Section -->
-        <div class="search-section">
-            <div class="search-container">
-                <input 
-                    id="cityInput" 
-                    type="text" 
-                    placeholder="Enter city name (e.g., London, Paris, Tokyo)" 
-                    aria-label="City search" 
-                    class="search-input"
-                />
-                <button id="searchBtn" type="button" class="search-button">Search</button>
-            </div>
-        </div>
+        <form id="controls" aria-label="Weather controls">
+            <input id="apiKeyInput" type="text" placeholder="OpenWeatherMap API key" aria-label="API key" />
+            <input id="cityInput" type="text" placeholder="City (e.g. London)" aria-label="City" value="London" />
+            <button id="fetchBtn" type="button">Fetch</button>
+        </form>
 
-        <!-- API Key Input (Optional, for testing) -->
-        <details class="api-key-section">
-            <summary>Advanced: Add API Key</summary>
-            <input 
-                id="apiKeyInput" 
-                type="password" 
-                placeholder="OpenWeatherMap API key" 
-                aria-label="API key" 
-                class="api-key-input"
-            />
-        </details>
-
-        <!-- Loading Spinner -->
-        <div id="loading" class="loading" style="display: none;">
-            <div class="spinner"></div>
-            <p>Fetching weather data...</p>
-        </div>
-
-        <!-- Error Message -->
-        <div id="errorContainer" class="error-container" style="display: none;">
-            <p id="error" class="error"></p>
-        </div>
-
-        <!-- Weather Card -->
-        <div id="weather-card" class="weather-card" role="region" aria-label="Current weather">
+        <div id="weather-card" role="region" aria-label="Current weather">
             <h2 id="city">—</h2>
             <p id="temperature"></p>
             <p id="description"></p>
             <img id="icon" alt="weather icon" />
+            <p id="error" class="error" aria-live="polite"></p>
+        </div>
+
+        <div id="forecast-section" role="region" aria-label="5-day weather forecast">
+            <h3>5-Day Forecast</h3>
+            <div id="forecast-container"></div>
         </div>
     </div>
 
